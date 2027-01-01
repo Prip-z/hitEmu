@@ -1,26 +1,26 @@
 use crate::cpu::AddressingMode::*;
 
 const OPCODES_CYCLES: [u8; 256] = [
-//  0   1   2   3   4   5   6   7   8   9   A   B   C   D   E   F
-    7,  6,  0,  8,  3,  3,  5,  5,  3,  2,  2,  2,  4,  4,  6,  6, // 0
-    2,  5,  0,  8,  4,  4,  6,  6,  2,  4,  2,  7,  4,  4,  7,  7, // 1
-    6,  6,  0,  8,  3,  3,  5,  5,  4,  2,  2,  2,  4,  4,  6,  6, // 2
-    2,  5,  0,  8,  4,  4,  6,  6,  2,  4,  2,  7,  4,  4,  7,  7, // 3
-    6,  6,  0,  8,  3,  3,  5,  5,  3,  2,  2,  2,  3,  4,  6,  6, // 4
-    2,  5,  0,  8,  4,  4,  6,  6,  2,  4,  2,  7,  4,  4,  7,  7, // 5
-    6,  6,  0,  8,  3,  3,  5,  5,  4,  2,  2,  2,  5,  4,  6,  6, // 6
-    2,  5,  0,  8,  4,  4,  6,  6,  2,  4,  2,  7,  4,  4,  7,  7, // 7
-    2,  6,  2,  6,  3,  3,  3,  3,  2,  2,  2,  2,  4,  4,  4,  4, // 8
-    2,  6,  0,  6,  4,  4,  4,  4,  2,  5,  2,  5,  5,  5,  5,  5, // 9
-    2,  6,  2,  6,  3,  3,  3,  3,  2,  2,  2,  2,  4,  4,  4,  4, // A    
-    2,  5,  0,  5,  4,  4,  4,  4,  2,  4,  2,  4,  4,  4,  4,  4, // B
-    2,  6,  2,  8,  3,  3,  5,  5,  2,  2,  2,  2,  4,  4,  6,  6, // C
-    2,  5,  0,  8,  4,  4,  6,  6,  2,  4,  2,  7,  4,  4,  7,  7, // D
-    2,  6,  2,  8,  3,  3,  5,  5,  2,  2,  2,  2,  4,  4,  6,  6, // E
-    2,  5,  0,  8,  4,  4,  6,  6,  2,  4,  2,  7,  4,  4,  7,  7, // F
+    //  0   1   2   3   4   5   6   7   8   9   A   B   C   D   E   F
+    7, 6, 0, 8, 3, 3, 5, 5, 3, 2, 2, 2, 4, 4, 6, 6, // 0
+    2, 5, 0, 8, 4, 4, 6, 6, 2, 4, 2, 7, 4, 4, 7, 7, // 1
+    6, 6, 0, 8, 3, 3, 5, 5, 4, 2, 2, 2, 4, 4, 6, 6, // 2
+    2, 5, 0, 8, 4, 4, 6, 6, 2, 4, 2, 7, 4, 4, 7, 7, // 3
+    6, 6, 0, 8, 3, 3, 5, 5, 3, 2, 2, 2, 3, 4, 6, 6, // 4
+    2, 5, 0, 8, 4, 4, 6, 6, 2, 4, 2, 7, 4, 4, 7, 7, // 5
+    6, 6, 0, 8, 3, 3, 5, 5, 4, 2, 2, 2, 5, 4, 6, 6, // 6
+    2, 5, 0, 8, 4, 4, 6, 6, 2, 4, 2, 7, 4, 4, 7, 7, // 7
+    2, 6, 2, 6, 3, 3, 3, 3, 2, 2, 2, 2, 4, 4, 4, 4, // 8
+    2, 6, 0, 6, 4, 4, 4, 4, 2, 5, 2, 5, 5, 5, 5, 5, // 9
+    2, 6, 2, 6, 3, 3, 3, 3, 2, 2, 2, 2, 4, 4, 4, 4, // A
+    2, 5, 0, 5, 4, 4, 4, 4, 2, 4, 2, 4, 4, 4, 4, 4, // B
+    2, 6, 2, 8, 3, 3, 5, 5, 2, 2, 2, 2, 4, 4, 6, 6, // C
+    2, 5, 0, 8, 4, 4, 6, 6, 2, 4, 2, 7, 4, 4, 7, 7, // D
+    2, 6, 2, 8, 3, 3, 5, 5, 2, 2, 2, 2, 4, 4, 6, 6, // E
+    2, 5, 0, 8, 4, 4, 6, 6, 2, 4, 2, 7, 4, 4, 7, 7, // F
 ];
 
-#[derive(PartialEq, Clone, Copy)] 
+#[derive(PartialEq, Clone, Copy)]
 pub enum AddressingMode {
     Immediate,
     ZeroPage,
@@ -41,13 +41,13 @@ pub trait Bus {
 }
 
 pub struct Cpu {
-    pub pc: u16, 
-    pub sp: u8, 
-    pub a: u8,   
-    pub x: u8,   
-    pub y: u8,   
-    pub p: ParsedBites,   
-    pub cycles: u64
+    pub pc: u16,
+    pub sp: u8,
+    pub a: u8,
+    pub x: u8,
+    pub y: u8,
+    pub p: ParsedBites,
+    pub cycles: u64,
 }
 
 #[derive(Debug)]
@@ -60,32 +60,48 @@ pub struct ParsedBites {
     pub unused: bool,
     pub overflow: bool,
     pub negative: bool,
-    
 }
 
 impl ParsedBites {
     pub fn new() -> Self {
-        ParsedBites { 
-            carry:false, 
-            zero: false, 
-            interrupt: true, 
-            decimal: false, 
-            break_command: false, 
-            unused: true, 
-            overflow: false, 
-            negative: false }
+        ParsedBites {
+            carry: false,
+            zero: false,
+            interrupt: true,
+            decimal: false,
+            break_command: false,
+            unused: true,
+            overflow: false,
+            negative: false,
+        }
     }
 
-    pub fn as_byte(&self) -> u8{
+    pub fn as_byte(&self) -> u8 {
         let mut status_byte = 0u8;
-        if self.carry { status_byte |= 0x01; }
-        if self.zero { status_byte |= 0x02; }
-        if self.interrupt { status_byte |= 0x04; }
-        if self.decimal { status_byte |= 0x08; }
-        if self.break_command { status_byte |= 0x10; }
-        if self.unused { status_byte |= 0x20; }
-        if self.overflow { status_byte |= 0x40; }
-        if self.negative { status_byte |= 0x80; }
+        if self.carry {
+            status_byte |= 0x01;
+        }
+        if self.zero {
+            status_byte |= 0x02;
+        }
+        if self.interrupt {
+            status_byte |= 0x04;
+        }
+        if self.decimal {
+            status_byte |= 0x08;
+        }
+        if self.break_command {
+            status_byte |= 0x10;
+        }
+        if self.unused {
+            status_byte |= 0x20;
+        }
+        if self.overflow {
+            status_byte |= 0x40;
+        }
+        if self.negative {
+            status_byte |= 0x80;
+        }
         status_byte
     }
 
@@ -101,11 +117,10 @@ impl ParsedBites {
     }
 }
 
-impl Cpu 
-{
+impl Cpu {
     pub fn new() -> Self {
         Self {
-            pc: 0x0000, 
+            pc: 0x0000,
             sp: 0xFD,
             a: 0x00,
             x: 0x00,
@@ -116,14 +131,14 @@ impl Cpu
     }
 
     pub fn internal_reset(&mut self, bus: &mut impl Bus) {
-            self.pc = ((bus.read(0xFFFD) as u16) << 8) | (bus.read(0xFFFC) as u16);
-            self.sp = 0xFD;
-            self.a = 0x00;
-            self.x = 0x00;  
-            self.y = 0x00;
-            self.p = ParsedBites::new();
-            self.cycles = 0;
-        }
+        self.pc = ((bus.read(0xFFFD) as u16) << 8) | (bus.read(0xFFFC) as u16);
+        self.sp = 0xFD;
+        self.a = 0x00;
+        self.x = 0x00;
+        self.y = 0x00;
+        self.p = ParsedBites::new();
+        self.cycles = 0;
+    }
 
     pub fn nmi(&mut self, bus: &mut impl Bus) {
         self.push_u16(bus, self.pc);
@@ -146,23 +161,22 @@ impl Cpu
         self.cycles += 7;
     }
 
-    pub fn make_step_and_return_cycles(&mut self, bus: &mut impl Bus) -> u64{
+    pub fn make_step_and_return_cycles(&mut self, bus: &mut impl Bus) -> u64 {
         let cycle_old = self.cycles;
         let opcode = bus.read(self.pc);
         self.pc = self.pc.wrapping_add(1);
-        
 
         self.cycles += OPCODES_CYCLES[opcode as usize] as u64;
         match opcode {
             0x00 => self.brk(bus),
             0xEA => self.nop(),
             0x18 => self.clc(),
-            0x38 => self.sec(),  
+            0x38 => self.sec(),
             0x58 => self.cli(),
             0x78 => self.sei(),
             0xB8 => self.clv(),
             0xD8 => self.cld(),
-            0xF8 => self.sed(),  
+            0xF8 => self.sed(),
 
             0x40 => self.rti(bus),
 
@@ -178,28 +192,27 @@ impl Cpu
             0x4C => self.jmp(bus, Absolute),
             0x6C => self.jmp(bus, Indirect),
             0x20 => self.jsr(bus, Absolute),
-            0x60 => self.rts(bus),   
+            0x60 => self.rts(bus),
 
-            0x48 => self.pha(bus),  
-            0x08 => self.php(bus),  
-            0x68 => self.pla(bus),  
-            0x28 => self.plp(bus),  
-
+            0x48 => self.pha(bus),
+            0x08 => self.php(bus),
+            0x68 => self.pla(bus),
+            0x28 => self.plp(bus),
 
             0xA9 => self.lda(bus, Immediate),
             0xA5 => self.lda(bus, ZeroPage),
-            0xB5 => self.lda(bus, ZeroPageX),  
+            0xB5 => self.lda(bus, ZeroPageX),
             0xAD => self.lda(bus, Absolute),
-            0xBD => self.lda(bus, AbsoluteX),  
-            0xB9 => self.lda(bus, AbsoluteY),  
+            0xBD => self.lda(bus, AbsoluteX),
+            0xB9 => self.lda(bus, AbsoluteY),
             0xA1 => self.lda(bus, IndirectX),
             0xB1 => self.lda(bus, IndirectY),
 
-            0xA2 => self.ldx(bus, Immediate),  
-            0xA6 => self.ldx(bus, ZeroPage),   
-            0xB6 => self.ldx(bus, ZeroPageY),  
-            0xAE => self.ldx(bus, Absolute),   
-            0xBE => self.ldx(bus, AbsoluteY),  
+            0xA2 => self.ldx(bus, Immediate),
+            0xA6 => self.ldx(bus, ZeroPage),
+            0xB6 => self.ldx(bus, ZeroPageY),
+            0xAE => self.ldx(bus, Absolute),
+            0xBE => self.ldx(bus, AbsoluteY),
 
             0xA0 => self.ldy(bus, Immediate),
             0xA4 => self.ldy(bus, ZeroPage),
@@ -239,14 +252,14 @@ impl Cpu
             0x61 => self.adc(bus, IndirectX),
             0x71 => self.adc(bus, IndirectY),
 
-            0xE9 => self.sbc(bus, Immediate),  
-            0xE5 => self.sbc(bus, ZeroPage),   
-            0xF5 => self.sbc(bus, ZeroPageX),  
-            0xED => self.sbc(bus, Absolute),   
-            0xFD => self.sbc(bus, AbsoluteX),  
-            0xF9 => self.sbc(bus, AbsoluteY),  
-            0xE1 => self.sbc(bus, IndirectX),  
-            0xF1 => self.sbc(bus, IndirectY),  
+            0xE9 => self.sbc(bus, Immediate),
+            0xE5 => self.sbc(bus, ZeroPage),
+            0xF5 => self.sbc(bus, ZeroPageX),
+            0xED => self.sbc(bus, Absolute),
+            0xFD => self.sbc(bus, AbsoluteX),
+            0xF9 => self.sbc(bus, AbsoluteY),
+            0xE1 => self.sbc(bus, IndirectX),
+            0xF1 => self.sbc(bus, IndirectY),
 
             0xC6 => self.dec(bus, ZeroPage),
             0xD6 => self.dec(bus, ZeroPageX),
@@ -304,23 +317,23 @@ impl Cpu
             0x21 => self.and(bus, IndirectX),
             0x31 => self.and(bus, IndirectY),
 
-            0x09 => self.ora(bus, Immediate),  
-            0x05 => self.ora(bus, ZeroPage),   
-            0x15 => self.ora(bus, ZeroPageX),  
-            0x0D => self.ora(bus, Absolute),   
-            0x1D => self.ora(bus, AbsoluteX),  
-            0x19 => self.ora(bus, AbsoluteY),  
-            0x01 => self.ora(bus, IndirectX),  
-            0x11 => self.ora(bus, IndirectY),  
+            0x09 => self.ora(bus, Immediate),
+            0x05 => self.ora(bus, ZeroPage),
+            0x15 => self.ora(bus, ZeroPageX),
+            0x0D => self.ora(bus, Absolute),
+            0x1D => self.ora(bus, AbsoluteX),
+            0x19 => self.ora(bus, AbsoluteY),
+            0x01 => self.ora(bus, IndirectX),
+            0x11 => self.ora(bus, IndirectY),
 
-            0x49 => self.eor(bus, Immediate),  
-            0x45 => self.eor(bus, ZeroPage),   
-            0x55 => self.eor(bus, ZeroPageX),  
-            0x4D => self.eor(bus, Absolute),   
-            0x5D => self.eor(bus, AbsoluteX),  
-            0x59 => self.eor(bus, AbsoluteY),  
-            0x41 => self.eor(bus, IndirectX),  
-            0x51 => self.eor(bus, IndirectY),  
+            0x49 => self.eor(bus, Immediate),
+            0x45 => self.eor(bus, ZeroPage),
+            0x55 => self.eor(bus, ZeroPageX),
+            0x4D => self.eor(bus, Absolute),
+            0x5D => self.eor(bus, AbsoluteX),
+            0x59 => self.eor(bus, AbsoluteY),
+            0x41 => self.eor(bus, IndirectX),
+            0x51 => self.eor(bus, IndirectY),
 
             0xC9 => self.cmp(bus, Immediate),
             0xC5 => self.cmp(bus, ZeroPage),
@@ -345,23 +358,23 @@ impl Cpu
             0x0E => self.asl(bus, Absolute),
             0x1E => self.asl(bus, AbsoluteX),
 
-            0x4A => self.lsr(bus, Accumulator),  
-            0x46 => self.lsr(bus, ZeroPage),     
-            0x56 => self.lsr(bus, ZeroPageX),    
-            0x4E => self.lsr(bus, Absolute),     
-            0x5E => self.lsr(bus, AbsoluteX),    
+            0x4A => self.lsr(bus, Accumulator),
+            0x46 => self.lsr(bus, ZeroPage),
+            0x56 => self.lsr(bus, ZeroPageX),
+            0x4E => self.lsr(bus, Absolute),
+            0x5E => self.lsr(bus, AbsoluteX),
 
-            0x2A => self.rol(bus, Accumulator),  
-            0x26 => self.rol(bus, ZeroPage),     
-            0x36 => self.rol(bus, ZeroPageX),    
-            0x2E => self.rol(bus, Absolute),     
-            0x3E => self.rol(bus, AbsoluteX),    
+            0x2A => self.rol(bus, Accumulator),
+            0x26 => self.rol(bus, ZeroPage),
+            0x36 => self.rol(bus, ZeroPageX),
+            0x2E => self.rol(bus, Absolute),
+            0x3E => self.rol(bus, AbsoluteX),
 
-            0x6A => self.ror(bus, Accumulator),  
-            0x66 => self.ror(bus, ZeroPage),     
-            0x76 => self.ror(bus, ZeroPageX),    
-            0x6E => self.ror(bus, Absolute),     
-            0x7E => self.ror(bus, AbsoluteX),    
+            0x6A => self.ror(bus, Accumulator),
+            0x66 => self.ror(bus, ZeroPage),
+            0x76 => self.ror(bus, ZeroPageX),
+            0x6E => self.ror(bus, Absolute),
+            0x7E => self.ror(bus, AbsoluteX),
 
             0x24 => self.bit(bus, ZeroPage),
             0x2C => self.bit(bus, Absolute),
@@ -371,11 +384,11 @@ impl Cpu
                     self.cycles += 2;
                 }
                 self.nop();
-            },
+            }
         }
         self.cycles - cycle_old
     }
-        
+
     fn read_pc_u8(&mut self, bus: &mut impl Bus) -> u8 {
         let val = bus.read(self.pc);
         self.pc = self.pc.wrapping_add(1);
@@ -389,16 +402,16 @@ impl Cpu
         (hi << 8) | lo
     }
 
-    fn pop_u8(&mut self, bus: &mut impl Bus) -> u8{
-        self.sp  = self.sp.wrapping_add(1);
+    fn pop_u8(&mut self, bus: &mut impl Bus) -> u8 {
+        self.sp = self.sp.wrapping_add(1);
         bus.read(0x0100 + self.sp as u16)
     }
 
     fn push_u16(&mut self, bus: &mut impl Bus, value: u16) {
         // В 6502 стек растет вниз (от 0x01FF к 0x0100)
-        bus.write(0x0100 + self.sp as u16, (value >> 8) as u8); 
+        bus.write(0x0100 + self.sp as u16, (value >> 8) as u8);
         self.sp = self.sp.wrapping_sub(1);
-        bus.write(0x0100 + self.sp as u16, (value & 0xFF) as u8); 
+        bus.write(0x0100 + self.sp as u16, (value & 0xFF) as u8);
         self.sp = self.sp.wrapping_sub(1);
     }
 
@@ -419,15 +432,10 @@ impl Cpu
     fn page_cross_cycles(&mut self, address_1: u16, address_2: u16) -> u16 {
         let page_1 = address_1 >> 8;
         let page_2 = address_2 >> 8;
-        if page_1 == page_2 {
-            0
-        }
-        else {
-            1
-        }
-    }   
+        if page_1 == page_2 { 0 } else { 1 }
+    }
 
-    fn branch(&mut self, bus: &mut impl Bus, condition:bool) {
+    fn branch(&mut self, bus: &mut impl Bus, condition: bool) {
         let offset = self.read_pc_u8(bus);
         if condition {
             let old_pc = self.pc;
@@ -437,7 +445,12 @@ impl Cpu
         }
     }
 
-    fn get_operand_address(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode, is_write: bool) -> u16 {
+    fn get_operand_address(
+        &mut self,
+        bus: &mut impl Bus,
+        addressing_mode: AddressingMode,
+        is_write: bool,
+    ) -> u16 {
         match addressing_mode {
             AddressingMode::Immediate => {
                 let addr = self.pc;
@@ -454,25 +467,25 @@ impl Cpu
                 base.wrapping_add(self.y) as u16
             }
             AddressingMode::Absolute => self.read_pc_u16(bus),
-            
+
             AddressingMode::AbsoluteX => {
                 let base_address = self.read_pc_u16(bus);
                 let target_address = base_address.wrapping_add(self.x as u16);
-                
+
                 if !is_write {
                     self.cycles += self.page_cross_cycles(base_address, target_address) as u64;
                 }
-                
+
                 target_address
             }
             AddressingMode::AbsoluteY => {
                 let base_address = self.read_pc_u16(bus);
                 let target_address = base_address.wrapping_add(self.y as u16);
-                
+
                 if !is_write {
                     self.cycles += self.page_cross_cycles(base_address, target_address) as u64;
                 }
-                
+
                 target_address
             }
             AddressingMode::IndirectY => {
@@ -481,11 +494,11 @@ impl Cpu
                 let hi = bus.read(base_zero_page.wrapping_add(1) as u16) as u16;
                 let base_address = (hi << 8) | lo;
                 let target_address = base_address.wrapping_add(self.y as u16);
-                
+
                 if !is_write {
                     self.cycles += self.page_cross_cycles(base_address, target_address) as u64;
                 }
-                
+
                 target_address
             }
             AddressingMode::IndirectX => {
@@ -505,10 +518,10 @@ impl Cpu
                 };
                 (hi << 8) | lo
             }
-            _ => 0, 
+            _ => 0,
         }
-    }  
-    
+    }
+
     fn beq(&mut self, bus: &mut impl Bus) {
         let cond = self.p.zero;
         self.branch(bus, cond);
@@ -518,7 +531,7 @@ impl Cpu
         let cond = self.p.carry;
         self.branch(bus, cond);
     }
-        
+
     fn bcc(&mut self, bus: &mut impl Bus) {
         let cond = !self.p.carry;
         self.branch(bus, cond);
@@ -529,7 +542,7 @@ impl Cpu
         let value = bus.read(addr);
         self.p.zero = (self.a & value) == 0;
         self.p.negative = (value & 0x80) != 0;
-        self.p.overflow = (value & 0x40) != 0; 
+        self.p.overflow = (value & 0x40) != 0;
     }
 
     fn bmi(&mut self, bus: &mut impl Bus) {
@@ -541,7 +554,7 @@ impl Cpu
         let cond = !self.p.zero;
         self.branch(bus, cond);
     }
-    
+
     fn bpl(&mut self, bus: &mut impl Bus) {
         let cond = !self.p.negative;
         self.branch(bus, cond);
@@ -556,7 +569,7 @@ impl Cpu
         let lo = bus.read(0xFFFE) as u16;
         let hi = bus.read(0xFFFF) as u16;
         self.pc = (hi << 8) | lo;
-        }
+    }
 
     fn bvc(&mut self, bus: &mut impl Bus) {
         let cond = !self.p.overflow;
@@ -586,41 +599,41 @@ impl Cpu
 
     fn cmp(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
         let address = self.get_operand_address(bus, addressing_mode, false);
-        let value = bus.read(address);     
+        let value = bus.read(address);
         self.p.carry = self.a >= value;
         self.update_zero_and_negative_flags(self.a.wrapping_sub(value));
-    }   
+    }
 
     fn cpx(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
         let address = self.get_operand_address(bus, addressing_mode, false);
-        let value = bus.read(address);     
+        let value = bus.read(address);
         self.p.carry = self.x >= value;
         self.update_zero_and_negative_flags(self.x.wrapping_sub(value));
-    } 
+    }
 
     fn cpy(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
         let address = self.get_operand_address(bus, addressing_mode, false);
-        let value = bus.read(address);     
+        let value = bus.read(address);
         self.p.carry = self.y >= value;
         self.update_zero_and_negative_flags(self.y.wrapping_sub(value));
-    } 
+    }
 
     fn dec(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
         let address = self.get_operand_address(bus, addressing_mode, true);
-        let value = bus.read(address).wrapping_sub(1);     
+        let value = bus.read(address).wrapping_sub(1);
         bus.write(address, value);
         self.update_zero_and_negative_flags(value);
-    } 
+    }
 
     fn dex(&mut self) {
         self.x = self.x.wrapping_sub(1);
         self.update_zero_and_negative_flags(self.x);
-    } 
+    }
 
     fn dey(&mut self) {
         self.y = self.y.wrapping_sub(1);
         self.update_zero_and_negative_flags(self.y);
-    } 
+    }
 
     fn eor(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
         let addr = self.get_operand_address(bus, addressing_mode, false);
@@ -631,20 +644,20 @@ impl Cpu
 
     fn inc(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
         let address = self.get_operand_address(bus, addressing_mode, true);
-        let value = bus.read(address).wrapping_add(1);     
+        let value = bus.read(address).wrapping_add(1);
         bus.write(address, value);
         self.update_zero_and_negative_flags(value);
-    } 
+    }
 
     fn inx(&mut self) {
         self.x = self.x.wrapping_add(1);
         self.update_zero_and_negative_flags(self.x);
-    } 
+    }
 
     fn iny(&mut self) {
         self.y = self.y.wrapping_add(1);
         self.update_zero_and_negative_flags(self.y);
-    } 
+    }
 
     fn isb(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
         let address = self.get_operand_address(bus, addressing_mode, false);
@@ -654,7 +667,7 @@ impl Cpu
         let inverted_value = !value;
         let result = (self.a as u16) + (inverted_value as u16) + (self.p.carry as u16);
         let old_a = self.a;
-        
+
         self.a = self.update_carry_and_return_u8_result(result);
         self.update_zero_and_negative_flags(self.a);
         self.p.overflow = ((old_a ^ self.a) & (inverted_value ^ self.a) & 0x80) != 0;
@@ -704,7 +717,7 @@ impl Cpu
         }
     }
 
-    fn nop(&mut self) {}  
+    fn nop(&mut self) {}
 
     fn ora(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
         let addr = self.get_operand_address(bus, addressing_mode, false);
@@ -789,19 +802,18 @@ impl Cpu
         self.update_zero_and_negative_flags(self.a);
     }
 
-
     fn sbc(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
         let addr = self.get_operand_address(bus, addressing_mode, false);
         let value = bus.read(addr);
-        
+
         let inverted_value = !value;
-        
+
         let result = (self.a as u16) + (inverted_value as u16) + (self.p.carry as u16);
         let old_a = self.a;
-        
+
         self.a = self.update_carry_and_return_u8_result(result);
         self.update_zero_and_negative_flags(self.a);
-        
+
         self.p.overflow = ((old_a ^ self.a) & (inverted_value ^ self.a) & 0x80) != 0;
     }
 
@@ -817,12 +829,10 @@ impl Cpu
         self.p.interrupt = true;
     }
 
-    
-
     fn adc(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
         let addr = self.get_operand_address(bus, addressing_mode, false);
         let value = bus.read(addr);
-        let result = (self.a as u16) + (value as u16)  + (self.p.carry as u16);
+        let result = (self.a as u16) + (value as u16) + (self.p.carry as u16);
         let old_a = self.a;
         self.a = self.update_carry_and_return_u8_result(result);
         self.update_zero_and_negative_flags(self.a);
@@ -841,19 +851,16 @@ impl Cpu
             let result: u16 = (self.a as u16) << 1;
             self.a = self.update_carry_and_return_u8_result(result);
             self.update_zero_and_negative_flags(self.a);
-        }
-        else {
+        } else {
             let address = self.get_operand_address(bus, addressing_mode, true);
             let value = bus.read(address);
-            
+
             let result_u16: u16 = (value as u16) << 1;
             let result_u8 = self.update_carry_and_return_u8_result(result_u16);
             self.update_zero_and_negative_flags(result_u8);
             bus.write(address, result_u8);
         }
     }
-
-
 
     fn rti(&mut self, bus: &mut impl Bus) {
         let status_byte = self.pop_u8(bus);
@@ -883,15 +890,14 @@ impl Cpu
     fn slo(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
         let address = self.get_operand_address(bus, addressing_mode, true);
         let value = bus.read(address);
-            
+
         let result_u16: u16 = (value as u16) << 1;
         let result_u8 = self.update_carry_and_return_u8_result(result_u16);
         self.update_zero_and_negative_flags(result_u8);
-        bus.write(address, result_u8);              
+        bus.write(address, result_u8);
 
         self.a |= result_u8;
         self.update_zero_and_negative_flags(self.a);
-
     }
 
     fn tax(&mut self) {
@@ -923,20 +929,18 @@ impl Cpu
         self.update_zero_and_negative_flags(self.a);
     }
 
-
     fn update_zero_and_negative_flags(&mut self, result: u8) {
         self.p.zero = result == 0;
         self.p.negative = (result & 0x80) != 0;
     }
 
-    fn update_carry_and_return_u8_result(&mut self, value: u16) -> u8{
+    fn update_carry_and_return_u8_result(&mut self, value: u16) -> u8 {
         if value > 0xFF {
             self.p.carry = true;
             (value & 0x00FF) as u8
-        }
-        else {
+        } else {
             self.p.carry = false;
-           value as u8
+            value as u8
         }
     }
 
@@ -955,7 +959,9 @@ mod tests {
 
     impl TestBus {
         fn new() -> Self {
-            Self { memory: vec![0; 0x10000] }
+            Self {
+                memory: vec![0; 0x10000],
+            }
         }
     }
 
@@ -1111,5 +1117,3 @@ mod tests {
         assert!(!cpu.p.interrupt);
     }
 }
-
-

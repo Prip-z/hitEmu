@@ -1,5 +1,5 @@
 use crate::cartridge::Cartridge;
-use crate::cartridge::MirroringType; 
+use crate::cartridge::MirroringType;
 
 pub struct Ppu {
     pub screen_buffer: Vec<u8>,
@@ -17,9 +17,9 @@ pub struct Ppu {
     status: u8,
     oam_addr: u8,
 
-    v: u16, 
-    t: u16, 
-    x: u8,  
+    v: u16,
+    t: u16,
+    x: u8,
     w: bool,
 
     read_buffer: u8,
@@ -111,7 +111,7 @@ impl Ppu {
         match reg % 8 {
             0 => self.write_ppu_ctrl(data),
             1 => self.write_ppu_mask(data),
-            2 => {},
+            2 => {}
             3 => self.write_oam_addr(data),
             4 => self.write_oam_data(data),
             5 => self.write_ppu_scroll(data),
@@ -243,7 +243,7 @@ impl Ppu {
                 if (sprite_top..sprite_bottom).contains(&(self.scanline as i32)) {
                     sprites_on_line += 1;
                     if sprites_on_line > 8 {
-                        self.status |= 0x20; 
+                        self.status |= 0x20;
                         break;
                     }
                 }
@@ -267,14 +267,18 @@ impl Ppu {
                 let attributes = self.oam[i + 2];
                 let x_pos = self.oam[i + 3];
 
-                let mut row = self.scanline - sprite_y ;
+                let mut row = self.scanline - sprite_y;
 
                 if (attributes & 0x80) != 0 {
                     row = (sprite_size - 1) - row;
                 }
 
                 let tile_addr = if sprite_size == 8 {
-                    let bank = if (self.ctrl & 0x08) != 0 { 0x1000 } else { 0x0000 };
+                    let bank = if (self.ctrl & 0x08) != 0 {
+                        0x1000
+                    } else {
+                        0x0000
+                    };
                     bank + (tile_id as u16 * 16) + row as u16
                 } else {
                     let bank = ((tile_id & 0x01) as u16) * 0x1000;
@@ -310,7 +314,7 @@ impl Ppu {
 
     fn get_bg_pixel(&mut self) -> (u8, u8) {
         if (self.mask & 0x08) == 0 {
-            return (0, 0); 
+            return (0, 0);
         }
 
         if self.cycle <= 8 && (self.mask & 0x02) == 0 {
@@ -319,13 +323,29 @@ impl Ppu {
 
         let bit_mux = 0x8000 >> self.x;
 
-        let p0 = if (self.bg_shift_pattern_low & bit_mux) != 0 { 1 } else { 0 };
-        let p1 = if (self.bg_shift_pattern_high & bit_mux) != 0 { 1 } else { 0 };
-        let bg_color_index = (p1 << 1) | p0; 
+        let p0 = if (self.bg_shift_pattern_low & bit_mux) != 0 {
+            1
+        } else {
+            0
+        };
+        let p1 = if (self.bg_shift_pattern_high & bit_mux) != 0 {
+            1
+        } else {
+            0
+        };
+        let bg_color_index = (p1 << 1) | p0;
 
-        let a0 = if (self.bg_shift_attrib_low & bit_mux) != 0 { 1 } else { 0 };
-        let a1 = if (self.bg_shift_attrib_high & bit_mux) != 0 { 1 } else { 0 };
-        let bg_palette_index = (a1 << 1) | a0; 
+        let a0 = if (self.bg_shift_attrib_low & bit_mux) != 0 {
+            1
+        } else {
+            0
+        };
+        let a1 = if (self.bg_shift_attrib_high & bit_mux) != 0 {
+            1
+        } else {
+            0
+        };
+        let bg_palette_index = (a1 << 1) | a0;
 
         (bg_color_index, bg_palette_index)
     }
@@ -337,19 +357,28 @@ impl Ppu {
                 self.bg_next_tile_id = self.read_ppu_address(address);
             }
             3 => {
-                let address = 0x23C0 | (self.v & 0x0C00) | ((self.v >> 4) & 0x38) | ((self.v >> 2) & 0x07);
+                let address =
+                    0x23C0 | (self.v & 0x0C00) | ((self.v >> 4) & 0x38) | ((self.v >> 2) & 0x07);
                 let attribute = self.read_ppu_address(address);
                 let shift = ((self.v >> 4) & 0x04) | (self.v & 0x02);
                 self.bg_next_attribute = (attribute >> shift) & 0x03;
             }
             5 => {
-                let table = if (self.ctrl & 0x10) != 0 { 0x1000 } else { 0x0000 };
+                let table = if (self.ctrl & 0x10) != 0 {
+                    0x1000
+                } else {
+                    0x0000
+                };
                 let fine_y = (self.v >> 12) & 0x07;
                 let address = table + ((self.bg_next_tile_id as u16) << 4) + fine_y;
                 self.bg_next_pattern_low = self.read_ppu_address(address);
             }
             7 => {
-                let table = if (self.ctrl & 0x10) != 0 { 0x1000 } else { 0x0000 };
+                let table = if (self.ctrl & 0x10) != 0 {
+                    0x1000
+                } else {
+                    0x0000
+                };
                 let fine_y = (self.v >> 12) & 0x07;
                 let address = table + ((self.bg_next_tile_id as u16) << 4) + fine_y + 8;
                 self.bg_next_pattern_high = self.read_ppu_address(address);
@@ -365,19 +394,31 @@ impl Ppu {
     }
 
     fn load_bg_shift_registers(&mut self) {
-        self.bg_shift_pattern_low = (self.bg_shift_pattern_low & 0xFF00) | self.bg_next_pattern_low as u16;
-        self.bg_shift_pattern_high = (self.bg_shift_pattern_high & 0xFF00) | self.bg_next_pattern_high as u16;
+        self.bg_shift_pattern_low =
+            (self.bg_shift_pattern_low & 0xFF00) | self.bg_next_pattern_low as u16;
+        self.bg_shift_pattern_high =
+            (self.bg_shift_pattern_high & 0xFF00) | self.bg_next_pattern_high as u16;
 
-        let a0 = if (self.bg_next_attribute & 0x01) != 0 { 0xFF } else { 0x00 };
-        let a1 = if (self.bg_next_attribute & 0x02) != 0 { 0xFF } else { 0x00 };
+        let a0 = if (self.bg_next_attribute & 0x01) != 0 {
+            0xFF
+        } else {
+            0x00
+        };
+        let a1 = if (self.bg_next_attribute & 0x02) != 0 {
+            0xFF
+        } else {
+            0x00
+        };
 
         self.bg_shift_attrib_low = (self.bg_shift_attrib_low & 0xFF00) | a0 as u16;
         self.bg_shift_attrib_high = (self.bg_shift_attrib_high & 0xFF00) | a1 as u16;
     }
 
     fn increment_scroll_x(&mut self) {
-        if (self.mask & 0x18) == 0 { return; }
-        
+        if (self.mask & 0x18) == 0 {
+            return;
+        }
+
         if (self.v & 0x001F) == 31 {
             self.v &= !0x001F;
             self.v ^= 0x0400;
@@ -387,8 +428,10 @@ impl Ppu {
     }
 
     fn increment_scroll_y(&mut self) {
-        if (self.mask & 0x18) == 0 { return; }
-        
+        if (self.mask & 0x18) == 0 {
+            return;
+        }
+
         if (self.v & 0x7000) != 0x7000 {
             self.v += 0x1000;
         } else {
@@ -484,9 +527,7 @@ impl Ppu {
     fn read_ppu_address(&mut self, mut address: u16) -> u8 {
         address &= 0x3FFF;
         match address {
-            0x0000..=0x1FFF => {
-                self.chr.get(address as usize).copied().unwrap_or(0)
-            }
+            0x0000..=0x1FFF => self.chr.get(address as usize).copied().unwrap_or(0),
             0x2000..=0x3EFF => {
                 let index = self.mirror_vram_addr(address);
                 self.vram[index]
@@ -503,7 +544,9 @@ impl Ppu {
         address &= 0x3FFF;
         match address {
             0x0000..=0x1FFF => {
-                if self.chr_is_ram && let Some(elem) = self.chr.get_mut(address as usize) {
+                if self.chr_is_ram
+                    && let Some(elem) = self.chr.get_mut(address as usize)
+                {
                     *elem = data;
                 }
             }
@@ -525,7 +568,7 @@ impl Ppu {
         self.status &= !0x80;
         current_status
     }
-        
+
     fn read_oam_data(&mut self) -> u8 {
         self.oam[self.oam_addr as usize]
     }
@@ -546,17 +589,17 @@ impl Ppu {
         } else {
             let result = self.read_ppu_address(addr);
             self.read_buffer = self.read_ppu_address(addr & 0x2FFF);
-            result & 0x3F 
+            result & 0x3F
         }
     }
 
     fn write_ppu_ctrl(&mut self, data: u8) {
         let old_nmi = (self.ctrl & 0x80) != 0;
         self.ctrl = data;
-        
+
         self.t &= 0xF3FF;
         self.t |= ((data & 0x03) as u16) << 10;
-        
+
         if !old_nmi && (data & 0x80 != 0) && (self.status & 0x80 != 0) {
             self.nmi_interrupt = true;
         }
@@ -572,7 +615,7 @@ impl Ppu {
             self.w = true;
         } else {
             self.t = (self.t & 0xFF00) | (data as u16);
-            self.v = self.t; 
+            self.v = self.t;
             self.w = false;
         }
     }
@@ -610,7 +653,6 @@ impl Ppu {
         self.write_ppu_address(self.v, data);
         self.increment_vram_addr();
     }
-    
 }
 
 #[cfg(test)]
