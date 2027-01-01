@@ -13,7 +13,9 @@ hitEmu is a small NES emulator written in Rust. It runs iNES ROMs with a Macroqu
 
 ## Screenshots
 
-Screenshots and short gameplay recordings can be added here.
+<img width="1113" height="843" alt="{E94F6A86-2A71-4941-B83F-8E96F25FCC29}" src="https://github.com/user-attachments/assets/e60449e1-a6d4-43c9-b6b5-f167d24c5761" />
+<img width="1113" height="837" alt="{AC178DD9-1EAD-4921-A628-62D29A96EAFB}" src="https://github.com/user-attachments/assets/6d5a94f6-00ee-48c2-8748-1c49b6f7d568" />
+
 
 ## Requirements
 
