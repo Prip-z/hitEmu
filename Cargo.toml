@@ -3,7 +3,12 @@ name = "hitEmu"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+name = "hitemu_core"
+path = "src/lib.rs"
+
 [dependencies]
-macroquad = "0.4.15"
+eframe = { version = "0.38.1", default-features = false, features = ["default_fonts", "glow", "persistence", "x11", "wayland"] }
 cpal = "0.15"
 rfd = "0.15"
+serde = { version = "1", features = ["derive"] }

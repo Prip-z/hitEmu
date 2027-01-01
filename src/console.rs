@@ -27,6 +27,15 @@ impl Console {
             dma_pending: false,
         }
     }
+
+    pub fn reset(&mut self) {
+        self.ram.fill(0);
+        self.ppu = ppu::Ppu::new(&self.cartridge);
+        self.apu = apu::Apu::new();
+        self.joypad1.reset();
+        self.joypad2.reset();
+        self.dma_pending = false;
+    }
 }
 
 impl Bus for Console {
@@ -38,7 +47,14 @@ impl Bus for Console {
             0x4016 => self.joypad1.read_state(),
             0x4017 => self.joypad2.read_state(),
             0x4020..=0x5FFF => 0,
-            0x6000..=0x7FFF => self.cartridge.prg_ram[(address - 0x6000) as usize],
+            0x6000..=0x7FFF => {
+                if self.cartridge.prg_ram.is_empty() {
+                    0
+                } else {
+                    self.cartridge.prg_ram
+                        [(address - 0x6000) as usize % self.cartridge.prg_ram.len()]
+                }
+            }
             0x8000..=0xFFFF => self.cartridge.read_prg(address),
             _ => 0,
         }
@@ -71,7 +87,12 @@ impl Bus for Console {
             0x4016 => {
                 self.joypad1.step(data);
             }
-            0x6000..=0x7FFF => self.cartridge.prg_ram[(address - 0x6000) as usize] = data,
+            0x6000..=0x7FFF => {
+                if !self.cartridge.prg_ram.is_empty() {
+                    let index = (address - 0x6000) as usize % self.cartridge.prg_ram.len();
+                    self.cartridge.prg_ram[index] = data;
+                }
+            }
             0x4020..=0x5FFF => {}
             0x8000..=0xFFFF => {}
 
