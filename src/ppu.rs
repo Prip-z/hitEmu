@@ -6,6 +6,7 @@ pub struct Ppu {
     pub nmi_interrupt: bool,
 
     chr: Vec<u8>,
+    chr_is_ram: bool,
     mirroring: MirroringType,
     vram: [u8; 2048],
     palette: [u8; 32],
@@ -59,6 +60,7 @@ impl Ppu {
             screen_buffer: vec![0; 256 * 240],
             nmi_interrupt: false,
             chr: cartridge.chr_rom.clone(),
+            chr_is_ram: cartridge.chr_is_ram,
             mirroring: cartridge.mirroring,
             vram: [0; 2048],
             palette: [0; 32],
@@ -147,41 +149,36 @@ impl Ppu {
 
         let rendering_enabled = (self.mask & 0x18) != 0;
 
-        match self.scanline {
-            -1..=239 => {
-                if (1..=256).contains(&self.cycle) || (321..=336).contains(&self.cycle) {
-                    self.fetch_bg_data();
-                    
-                    if (1..=256).contains(&self.cycle) {
-                        if self.scanline != -1 {
-                            self.render_pixel();
-                        }
-                    }
+        if (-1..=239).contains(&self.scanline) {
+            if (1..=256).contains(&self.cycle) || (321..=336).contains(&self.cycle) {
+                self.fetch_bg_data();
 
-                    if rendering_enabled {
-                        self.shift_bg_registers();
-                        
-                        if self.cycle % 8 == 0 {
-                            self.load_bg_shift_registers();
-                        }
-                    }
+                if (1..=256).contains(&self.cycle) && self.scanline != -1 {
+                    self.render_pixel();
                 }
 
                 if rendering_enabled {
-                    if self.cycle == 257 {
-                        self.v = (self.v & !0x041F) | (self.t & 0x041F);
-                        if self.scanline != -1 {
-                            self.evalute_sprite_for_overflow();
-                            self.fetch_sprites();
-                        }
-                    }
+                    self.shift_bg_registers();
 
-                    if self.scanline == -1 && (280..=304).contains(&self.cycle) {
-                        self.v = (self.v & !0x7BE0) | (self.t & 0x7BE0);
+                    if self.cycle % 8 == 0 {
+                        self.load_bg_shift_registers();
                     }
                 }
             }
-            _ => {}
+
+            if rendering_enabled {
+                if self.cycle == 257 {
+                    self.v = (self.v & !0x041F) | (self.t & 0x041F);
+                    if self.scanline != -1 {
+                        self.evalute_sprite_for_overflow();
+                        self.fetch_sprites();
+                    }
+                }
+
+                if self.scanline == -1 && (280..=304).contains(&self.cycle) {
+                    self.v = (self.v & !0x7BE0) | (self.t & 0x7BE0);
+                }
+            }
         }
     }
 
@@ -218,10 +215,8 @@ impl Ppu {
             // Обработка Sprite 0 Hit
             if is_zero && (self.mask & 0x18) == 0x18 {
                 let clipping_active = (self.mask & 0x06) != 0x06;
-                if self.cycle < 256 {
-                    if self.cycle > 8 || !clipping_active {
-                        self.status |= 0x40;
-                    }
+                if self.cycle < 256 && (self.cycle > 8 || !clipping_active) {
+                    self.status |= 0x40;
                 }
             }
 
@@ -263,7 +258,7 @@ impl Ppu {
         for i in (0..256).step_by(4) {
             let sprite_y = self.oam[i] as i16;
 
-            if (sprite_y..(sprite_y + sprite_size)).contains(&(self.scanline as i16)) {
+            if (sprite_y..(sprite_y + sprite_size)).contains(&self.scanline) {
                 if self.sprite_count == 8 {
                     break;
                 }
@@ -313,7 +308,7 @@ impl Ppu {
         }
     }
 
-    fn get_bg_pixel(&self) -> (u8, u8) {
+    fn get_bg_pixel(&mut self) -> (u8, u8) {
         if (self.mask & 0x08) == 0 {
             return (0, 0); 
         }
@@ -508,7 +503,7 @@ impl Ppu {
         address &= 0x3FFF;
         match address {
             0x0000..=0x1FFF => {
-                if let Some(elem) = self.chr.get_mut(address as usize) {
+                if self.chr_is_ram && let Some(elem) = self.chr.get_mut(address as usize) {
                     *elem = data;
                 }
             }
@@ -606,9 +601,77 @@ impl Ppu {
         }
     }
 
+    pub fn write_oam_dma(&mut self, data: u8) {
+        self.oam[self.oam_addr as usize] = data;
+        self.oam_addr = self.oam_addr.wrapping_add(1);
+    }
+
     fn write_ppu_data(&mut self, data: u8) {
         self.write_ppu_address(self.v, data);
         self.increment_vram_addr();
     }
     
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cartridge(mirroring: MirroringType, chr_size: u8) -> Cartridge {
+        let mut data = vec![0; 16 + 0x4000 + chr_size as usize * 0x2000];
+        data[..4].copy_from_slice(b"NES\x1a");
+        data[4] = 1;
+        data[5] = chr_size;
+        data[6] = u8::from(mirroring == MirroringType::Vertical);
+        Cartridge::from_bytes(&data).unwrap()
+    }
+
+    #[test]
+    fn nametable_mirroring_matches_cartridge_header() {
+        let mut horizontal = Ppu::new(&cartridge(MirroringType::Horizontal, 0));
+        horizontal.write_ppu_address(0x2000, 0x41);
+        assert_eq!(horizontal.read_ppu_address(0x2400), 0x41);
+        horizontal.write_ppu_address(0x2800, 0x52);
+        assert_eq!(horizontal.read_ppu_address(0x2C00), 0x52);
+
+        let mut vertical = Ppu::new(&cartridge(MirroringType::Vertical, 0));
+        vertical.write_ppu_address(0x2000, 0x63);
+        assert_eq!(vertical.read_ppu_address(0x2800), 0x63);
+        vertical.write_ppu_address(0x2400, 0x74);
+        assert_eq!(vertical.read_ppu_address(0x2C00), 0x74);
+    }
+
+    #[test]
+    fn palette_aliases_and_chr_ram_writes_work() {
+        let mut ppu = Ppu::new(&cartridge(MirroringType::Horizontal, 0));
+        ppu.write_ppu_address(0x3F10, 0x2A);
+        assert_eq!(ppu.read_ppu_address(0x3F00), 0x2A);
+        ppu.write_ppu_address(0x0012, 0x91);
+        assert_eq!(ppu.read_ppu_address(0x0012), 0x91);
+
+        let mut chr_rom = Ppu::new(&cartridge(MirroringType::Horizontal, 1));
+        chr_rom.write_ppu_address(0x0012, 0x91);
+        assert_eq!(chr_rom.read_ppu_address(0x0012), 0);
+    }
+
+    #[test]
+    fn status_read_clears_vblank_and_address_latch() {
+        let mut ppu = Ppu::new(&cartridge(MirroringType::Horizontal, 0));
+        ppu.status = 0x80;
+        ppu.w = true;
+        assert_eq!(ppu.read_register(2) & 0x80, 0x80);
+        assert_eq!(ppu.status & 0x80, 0);
+        assert!(!ppu.w);
+    }
+
+    #[test]
+    fn vblank_sets_status_and_requests_nmi_when_enabled() {
+        let mut ppu = Ppu::new(&cartridge(MirroringType::Horizontal, 0));
+        ppu.write_register(0, 0x80);
+        for _ in 0..(241 * 341 + 1) {
+            ppu.step();
+        }
+        assert_eq!(ppu.status & 0x80, 0x80);
+        assert!(ppu.nmi_interrupt);
+    }
 }

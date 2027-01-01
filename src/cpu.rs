@@ -76,7 +76,7 @@ impl ParsedBites {
             negative: false }
     }
 
-    pub fn to_byte(&mut self) -> u8{
+    pub fn as_byte(&self) -> u8{
         let mut status_byte = 0u8;
         if self.carry { status_byte |= 0x01; }
         if self.zero { status_byte |= 0x02; }
@@ -89,7 +89,7 @@ impl ParsedBites {
         status_byte
     }
 
-    pub fn from_byte(&mut self, status_byte: u8) {
+    pub fn set_from_byte(&mut self, status_byte: u8) {
         self.carry = status_byte & 0x01 != 0;
         self.zero = status_byte & 0x02 != 0;
         self.interrupt = status_byte & 0x04 != 0;
@@ -127,17 +127,29 @@ impl Cpu
 
     pub fn nmi(&mut self, bus: &mut impl Bus) {
         self.push_u16(bus, self.pc);
-        let status_byte = (self.p.to_byte() & !0x10) | 0x20; 
+        let status_byte = (self.p.as_byte() & !0x10) | 0x20;
         self.push_u8(bus, status_byte);
         self.p.interrupt = true;
         self.pc = ((bus.read(0xFFFB) as u16) << 8) | (bus.read(0xFFFA) as u16);
         self.cycles += 7;
     }
 
+    pub fn irq(&mut self, bus: &mut impl Bus) {
+        if self.p.interrupt {
+            return;
+        }
+        self.push_u16(bus, self.pc);
+        let status_byte = (self.p.as_byte() & !0x10) | 0x20;
+        self.push_u8(bus, status_byte);
+        self.p.interrupt = true;
+        self.pc = ((bus.read(0xFFFF) as u16) << 8) | bus.read(0xFFFE) as u16;
+        self.cycles += 7;
+    }
+
     pub fn make_step_and_return_cycles(&mut self, bus: &mut impl Bus) -> u64{
         let cycle_old = self.cycles;
         let opcode = bus.read(self.pc);
-        self. pc += 1;
+        self.pc = self.pc.wrapping_add(1);
         
 
         self.cycles += OPCODES_CYCLES[opcode as usize] as u64;
@@ -354,7 +366,12 @@ impl Cpu
             0x24 => self.bit(bus, ZeroPage),
             0x2C => self.bit(bus, Absolute),
 
-            _ => {println!("Чё за дерьмо: 0x{:02X}", opcode); self.nop();},
+            _ => {
+                if OPCODES_CYCLES[opcode as usize] == 0 {
+                    self.cycles += 2;
+                }
+                self.nop();
+            },
         }
         self.cycles - cycle_old
     }
@@ -413,8 +430,10 @@ impl Cpu
     fn branch(&mut self, bus: &mut impl Bus, condition:bool) {
         let offset = self.read_pc_u8(bus);
         if condition {
+            let old_pc = self.pc;
             let signed_offset = offset as i8 as i16 as u16;
             self.pc = self.pc.wrapping_add(signed_offset);
+            self.cycles += 1 + self.page_cross_cycles(old_pc, self.pc) as u64;
         }
     }
 
@@ -422,7 +441,7 @@ impl Cpu
         match addressing_mode {
             AddressingMode::Immediate => {
                 let addr = self.pc;
-                self.pc += 1;
+                self.pc = self.pc.wrapping_add(1);
                 addr
             }
             AddressingMode::ZeroPage => self.read_pc_u8(bus) as u16,
@@ -491,17 +510,17 @@ impl Cpu
     }  
     
     fn beq(&mut self, bus: &mut impl Bus) {
-        let cond = self.p.zero == true;
+        let cond = self.p.zero;
         self.branch(bus, cond);
     }
 
     fn bcs(&mut self, bus: &mut impl Bus) {
-        let cond = self.p.carry == true;
+        let cond = self.p.carry;
         self.branch(bus, cond);
     }
         
     fn bcc(&mut self, bus: &mut impl Bus) {
-        let cond = self.p.carry == false;
+        let cond = !self.p.carry;
         self.branch(bus, cond);
     }
 
@@ -514,24 +533,24 @@ impl Cpu
     }
 
     fn bmi(&mut self, bus: &mut impl Bus) {
-        let cond = self.p.negative == true;
+        let cond = self.p.negative;
         self.branch(bus, cond);
     }
 
     fn bne(&mut self, bus: &mut impl Bus) {
-        let cond = self.p.zero == false;
+        let cond = !self.p.zero;
         self.branch(bus, cond);
     }
     
     fn bpl(&mut self, bus: &mut impl Bus) {
-        let cond = self.p.negative == false;
+        let cond = !self.p.negative;
         self.branch(bus, cond);
     }
 
     fn brk(&mut self, bus: &mut impl Bus) {
         self.pc = self.pc.wrapping_add(1);
         self.push_u16(bus, self.pc);
-        let status_byte = self.p.to_byte() | 0x30;
+        let status_byte = self.p.as_byte() | 0x30;
         self.push_u8(bus, status_byte);
         self.p.interrupt = true;
         let lo = bus.read(0xFFFE) as u16;
@@ -540,12 +559,12 @@ impl Cpu
         }
 
     fn bvc(&mut self, bus: &mut impl Bus) {
-        let cond = self.p.overflow == false;
+        let cond = !self.p.overflow;
         self.branch(bus, cond);
     }
 
     fn bvs(&mut self, bus: &mut impl Bus) {
-        let cond = self.p.overflow == true;
+        let cond = self.p.overflow;
         self.branch(bus, cond);
     }
 
@@ -606,7 +625,7 @@ impl Cpu
     fn eor(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
         let addr = self.get_operand_address(bus, addressing_mode, false);
         let value = bus.read(addr);
-        self.a = self.a ^ value;
+        self.a ^= value;
         self.update_zero_and_negative_flags(self.a);
     }
 
@@ -690,7 +709,7 @@ impl Cpu
     fn ora(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
         let addr = self.get_operand_address(bus, addressing_mode, false);
         let value = bus.read(addr);
-        self.a = self.a | value;
+        self.a |= value;
         self.update_zero_and_negative_flags(self.a);
     }
 
@@ -699,7 +718,7 @@ impl Cpu
     }
 
     fn php(&mut self, bus: &mut impl Bus) {
-        let status_byte = self.p.to_byte() | 0x30;
+        let status_byte = self.p.as_byte() | 0x30;
         self.push_u8(bus, status_byte);
     }
 
@@ -710,7 +729,7 @@ impl Cpu
 
     fn plp(&mut self, bus: &mut impl Bus) {
         let status_byte = self.pop_u8(bus);
-        self.p.from_byte(status_byte);
+        self.p.set_from_byte(status_byte);
     }
 
     fn rol(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
@@ -748,24 +767,25 @@ impl Cpu
     fn rra(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
         let address = self.get_operand_address(bus, addressing_mode, true);
         let value = bus.read(address);
-            
-        let result_u16: u16 = (value >> 1) as u16;
-
-        let result = (self.a as u16) + (result_u16)  + (self.p.carry as u16);
+        let carry = self.p.carry as u8;
+        self.p.carry = value & 1 != 0;
+        let rotated = (value >> 1) | (carry << 7);
+        bus.write(address, rotated);
+        let result = self.a as u16 + rotated as u16 + self.p.carry as u16;
         let old_a = self.a;
         self.a = self.update_carry_and_return_u8_result(result);
         self.update_zero_and_negative_flags(self.a);
-        self.update_overflow(old_a, value, self.a);
+        self.update_overflow(old_a, rotated, self.a);
     }
 
     fn rla(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
         let address = self.get_operand_address(bus, addressing_mode, true);
         let value = bus.read(address);
-            
-        let mut result = value << 1;
-
-        result = self.a & result;
-        self.a = self.update_carry_and_return_u8_result(result as u16);
+        let carry = self.p.carry as u8;
+        self.p.carry = value & 0x80 != 0;
+        let result = (value << 1) | carry;
+        bus.write(address, result);
+        self.a &= result;
         self.update_zero_and_negative_flags(self.a);
     }
 
@@ -812,7 +832,7 @@ impl Cpu
     fn and(&mut self, bus: &mut impl Bus, addressing_mode: AddressingMode) {
         let addr = self.get_operand_address(bus, addressing_mode, false);
         let value = bus.read(addr);
-        self.a = self.a & value;
+        self.a &= value;
         self.update_zero_and_negative_flags(self.a);
     }
 
@@ -837,7 +857,7 @@ impl Cpu
 
     fn rti(&mut self, bus: &mut impl Bus) {
         let status_byte = self.pop_u8(bus);
-        self.p.from_byte(status_byte);
+        self.p.set_from_byte(status_byte);
         self.pc = self.pop_u16(bus);
     }
 
@@ -864,12 +884,12 @@ impl Cpu
         let address = self.get_operand_address(bus, addressing_mode, true);
         let value = bus.read(address);
             
-        let result_u16: u16 = (value << 1) as u16;
+        let result_u16: u16 = (value as u16) << 1;
         let result_u8 = self.update_carry_and_return_u8_result(result_u16);
         self.update_zero_and_negative_flags(result_u8);
         bus.write(address, result_u8);              
 
-        self.a = self.a | result_u8;
+        self.a |= result_u8;
         self.update_zero_and_negative_flags(self.a);
 
     }
@@ -925,5 +945,171 @@ impl Cpu
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct TestBus {
+        memory: Vec<u8>,
+    }
+
+    impl TestBus {
+        fn new() -> Self {
+            Self { memory: vec![0; 0x10000] }
+        }
+    }
+
+    impl Bus for TestBus {
+        fn read(&mut self, address: u16) -> u8 {
+            self.memory[address as usize]
+        }
+
+        fn write(&mut self, address: u16, data: u8) {
+            self.memory[address as usize] = data;
+        }
+    }
+
+    #[test]
+    fn immediate_load_updates_register_flags_and_cycles() {
+        let mut bus = TestBus::new();
+        bus.memory[0x8000..0x8002].copy_from_slice(&[0xA9, 0x80]);
+        let mut cpu = Cpu::new();
+        cpu.pc = 0x8000;
+
+        assert_eq!(cpu.make_step_and_return_cycles(&mut bus), 2);
+        assert_eq!(cpu.a, 0x80);
+        assert!(cpu.p.negative);
+    }
+
+    #[test]
+    fn indexed_read_counts_page_cross_and_zero_page_wraps() {
+        let mut bus = TestBus::new();
+        bus.memory[0x8000..0x8003].copy_from_slice(&[0xBD, 0xFF, 0x20]);
+        bus.memory[0x2100] = 0x42;
+        let mut cpu = Cpu::new();
+        cpu.pc = 0x8000;
+        cpu.x = 1;
+        assert_eq!(cpu.make_step_and_return_cycles(&mut bus), 5);
+        assert_eq!(cpu.a, 0x42);
+
+        bus.memory[0x8010..0x8012].copy_from_slice(&[0xB5, 0xFF]);
+        bus.memory[0] = 0x37;
+        cpu.pc = 0x8010;
+        cpu.x = 1;
+        assert_eq!(cpu.make_step_and_return_cycles(&mut bus), 4);
+        assert_eq!(cpu.a, 0x37);
+    }
+
+    #[test]
+    fn taken_branch_counts_taken_and_page_cross_cycles() {
+        let mut bus = TestBus::new();
+        bus.memory[0x80FD..0x80FF].copy_from_slice(&[0xD0, 0x02]);
+        let mut cpu = Cpu::new();
+        cpu.pc = 0x80FD;
+        cpu.p.zero = false;
+        assert_eq!(cpu.make_step_and_return_cycles(&mut bus), 4);
+        assert_eq!(cpu.pc, 0x8101);
+    }
+
+    #[test]
+    fn stack_round_trip_and_arithmetic_flags() {
+        let mut bus = TestBus::new();
+        let mut cpu = Cpu::new();
+        cpu.a = 0xFF;
+        cpu.p.carry = true;
+        cpu.adc(&mut bus, Immediate);
+        assert_eq!(cpu.a, 0);
+        assert!(cpu.p.carry);
+        assert!(cpu.p.zero);
+
+        cpu.a = 0xA5;
+        cpu.pha(&mut bus);
+        cpu.a = 0;
+        cpu.pla(&mut bus);
+        assert_eq!(cpu.a, 0xA5);
+        assert_eq!(cpu.sp, 0xFD);
+    }
+
+    #[test]
+    fn indirect_jump_wraps_within_page() {
+        let mut bus = TestBus::new();
+        bus.memory[0x8000..0x8003].copy_from_slice(&[0x6C, 0xFF, 0x12]);
+        bus.memory[0x12FF] = 0x34;
+        bus.memory[0x1200] = 0x56;
+        bus.memory[0x1300] = 0x99;
+        let mut cpu = Cpu::new();
+        cpu.pc = 0x8000;
+        cpu.make_step_and_return_cycles(&mut bus);
+        assert_eq!(cpu.pc, 0x5634);
+    }
+
+    #[test]
+    fn irq_pushes_state_and_respects_interrupt_disable() {
+        let mut bus = TestBus::new();
+        bus.memory[0xFFFE] = 0x00;
+        bus.memory[0xFFFF] = 0x90;
+        let mut cpu = Cpu::new();
+        cpu.pc = 0x8123;
+        cpu.sp = 0xFD;
+        cpu.p.interrupt = false;
+        cpu.irq(&mut bus);
+
+        assert_eq!(cpu.pc, 0x9000);
+        assert_eq!(cpu.sp, 0xFA);
+        assert_eq!(cpu.cycles, 7);
+        assert_eq!(bus.memory[0x01FD], 0x81);
+        assert_eq!(bus.memory[0x01FC], 0x23);
+        assert_eq!(bus.memory[0x01FB] & 0x10, 0);
+
+        cpu.pc = 0x8123;
+        cpu.irq(&mut bus);
+        assert_eq!(cpu.pc, 0x8123);
+        assert_eq!(cpu.cycles, 7);
+    }
+
+    #[test]
+    fn adc_and_sbc_set_carry_overflow_zero_and_negative_flags() {
+        let mut bus = TestBus::new();
+        let mut cpu = Cpu::new();
+        cpu.pc = 0x100;
+        cpu.a = 0x7F;
+        bus.memory[0x100] = 1;
+        cpu.adc(&mut bus, Immediate);
+        assert_eq!(cpu.a, 0x80);
+        assert!(cpu.p.overflow);
+        assert!(cpu.p.negative);
+        assert!(!cpu.p.carry);
+
+        cpu.pc = 0x100;
+        cpu.a = 0x80;
+        bus.memory[0x100] = 1;
+        cpu.p.carry = true;
+        cpu.sbc(&mut bus, Immediate);
+        assert_eq!(cpu.a, 0x7F);
+        assert!(cpu.p.overflow);
+        assert!(cpu.p.carry);
+        assert!(!cpu.p.negative);
+    }
+
+    #[test]
+    fn nmi_and_rti_restore_program_counter_and_status() {
+        let mut bus = TestBus::new();
+        bus.memory[0xFFFA] = 0x00;
+        bus.memory[0xFFFB] = 0x90;
+        let mut cpu = Cpu::new();
+        cpu.pc = 0x8123;
+        cpu.sp = 0xFD;
+        cpu.p.carry = true;
+        cpu.p.interrupt = false;
+        cpu.nmi(&mut bus);
+
+        assert_eq!(cpu.pc, 0x9000);
+        assert_eq!(cpu.cycles, 7);
+        cpu.rti(&mut bus);
+        assert_eq!(cpu.pc, 0x8123);
+        assert!(cpu.p.carry);
+        assert!(!cpu.p.interrupt);
+    }
+}
 
 
