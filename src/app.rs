@@ -294,19 +294,16 @@ impl EmulatorApp {
     }
 
     fn update_controller(&mut self, ctx: &egui::Context) {
-        let input_allowed = !self.settings_open
-            && self.binding_target.is_none()
-            && !ctx.egui_wants_keyboard_input();
-        let mut state = 0u8;
-        if input_allowed {
-            ctx.input(|input| {
-                for (index, binding) in self.settings.keys.iter().enumerate() {
-                    if input.key_down(to_egui_key(*binding)) {
-                        state |= 1 << index;
-                    }
-                }
-            });
-        }
+        let input_allowed = gameplay_input_allowed(
+            self.settings_open,
+            self.binding_target,
+            ctx.text_edit_focused(),
+        );
+        let state = if input_allowed {
+            controller_button_state(ctx, &self.settings.keys)
+        } else {
+            0
+        };
         if let Some(emulator) = self.emulator.as_mut() {
             emulator.console.joypad1.set_button_state(state);
         }
@@ -768,6 +765,26 @@ impl eframe::App for EmulatorApp {
     }
 }
 
+fn gameplay_input_allowed(
+    settings_open: bool,
+    binding_target: Option<usize>,
+    text_edit_focused: bool,
+) -> bool {
+    !settings_open && binding_target.is_none() && !text_edit_focused
+}
+
+fn controller_button_state(ctx: &egui::Context, keys: &[JoypadKey; 8]) -> u8 {
+    let mut state = 0u8;
+    ctx.input(|input| {
+        for (index, binding) in keys.iter().enumerate() {
+            if input.key_down(to_egui_key(*binding)) {
+                state |= 1 << index;
+            }
+        }
+    });
+    state
+}
+
 fn to_egui_key(key: JoypadKey) -> Key {
     match key {
         JoypadKey::Z => Key::Z,
@@ -803,3 +820,49 @@ const KEY_OPTIONS: [(JoypadKey, Key); 14] = [
     (JoypadKey::Q, Key::Q),
     (JoypadKey::W, Key::W),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ordinary_egui_focus_does_not_disable_controller_input() {
+        let context = egui::Context::default();
+        context.memory_mut(|memory| memory.request_focus(egui::Id::unique("menu-widget")));
+
+        let keys = Settings::default().keys;
+        let mut state = 0;
+        let mut output = context.run_ui(
+            egui::RawInput {
+                events: vec![egui::Event::Key {
+                    key: Key::ArrowRight,
+                    physical_key: Some(Key::ArrowRight),
+                    pressed: true,
+                    repeat: false,
+                    modifiers: egui::Modifiers::NONE,
+                }],
+                ..Default::default()
+            },
+            |ui| {
+                let context = ui.ctx();
+                assert!(context.egui_wants_keyboard_input());
+                assert!(!context.text_edit_focused());
+                assert!(gameplay_input_allowed(
+                    false,
+                    None,
+                    context.text_edit_focused()
+                ));
+                state = controller_button_state(context, &keys);
+            },
+        );
+        output.textures_delta.clear();
+        assert_eq!(state, 1 << 7);
+    }
+
+    #[test]
+    fn settings_binding_and_text_edit_focus_disable_controller_input() {
+        assert!(!gameplay_input_allowed(true, None, false));
+        assert!(!gameplay_input_allowed(false, Some(0), false));
+        assert!(!gameplay_input_allowed(false, None, true));
+    }
+}
