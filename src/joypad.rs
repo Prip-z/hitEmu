@@ -58,7 +58,6 @@ impl Joypad {
 
     pub fn set_button_state(&mut self, state: u8) {
         self.state_of_buttons = state;
-        self.index_of_buttons = 0;
     }
 
     pub fn reset(&mut self) {

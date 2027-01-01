@@ -175,4 +175,43 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn mario_start_button_reaches_the_game_over_the_controller_bus() {
+        let path = PathBuf::from("Super Mario Bros. (World).nes");
+        if !path.exists() {
+            return;
+        }
+
+        let mut pressed = Emulator::load(path.clone(), 44_100).unwrap();
+        let mut released = Emulator::load(path, 44_100).unwrap();
+        let mut pressed_samples = Vec::new();
+        let mut released_samples = Vec::new();
+        for _ in 0..180 {
+            pressed.run_frame(&mut pressed_samples);
+            released.run_frame(&mut released_samples);
+        }
+        pressed.console.joypad1.set_button_state(1 << 3);
+        for _ in 0..5 {
+            pressed.run_frame(&mut pressed_samples);
+            released.run_frame(&mut released_samples);
+        }
+        pressed.console.joypad1.set_button_state(0);
+        for _ in 0..115 {
+            pressed.run_frame(&mut pressed_samples);
+            released.run_frame(&mut released_samples);
+        }
+        let changed_pixels = pressed
+            .console
+            .ppu
+            .screen_buffer
+            .iter()
+            .zip(&released.console.ppu.screen_buffer)
+            .filter(|(left, right)| left != right)
+            .count();
+        assert!(
+            changed_pixels > 5_000,
+            "Start did not move the game off the title screen ({changed_pixels} pixels differ)"
+        );
+    }
 }

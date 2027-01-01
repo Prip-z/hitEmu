@@ -86,6 +86,7 @@ impl Bus for Console {
             }
             0x4016 => {
                 self.joypad1.step(data);
+                self.joypad2.step(data);
             }
             0x6000..=0x7FFF => {
                 if !self.cartridge.prg_ram.is_empty() {
@@ -154,5 +155,21 @@ mod tests {
         console.write(0x4015, 1);
         console.write(0x4003, 0xF8);
         assert_eq!(console.read(0x4015) & 1, 1);
+    }
+
+    #[test]
+    fn controller_strobe_resets_both_serial_readers() {
+        let mut console = console();
+        console.joypad1.set_button_state(0);
+        console.joypad2.set_button_state(0);
+
+        for _ in 0..2 {
+            console.write(0x4016, 1);
+            console.write(0x4016, 0);
+            for _ in 0..8 {
+                assert_eq!(console.read(0x4017), 0);
+            }
+            assert_eq!(console.read(0x4017), 1);
+        }
     }
 }
